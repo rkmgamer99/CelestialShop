@@ -1,0 +1,49 @@
+name: Build CelestialShop
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: paper-26x-java25
+            java-version: '25'
+            java-dist: 'temurin'
+            paper-version: '26.3-R0.1-SNAPSHOT'
+            api-version: '26.3'
+          - name: paper-1-21x-java21
+            java-version: '21'
+            java-dist: 'temurin'
+            paper-version: '1.21.11-R0.1-SNAPSHOT'
+            api-version: '1.21'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: ${{ matrix.java-dist }}
+          java-version: ${{ matrix.java-version }}
+          cache: maven
+
+      - name: Inject target versions into plugin.yml
+        run: |
+          sed -i "s/^api-version:.*/api-version: \"${{ matrix.api-version }}\"/" src/main/resources/plugin.yml
+
+      - name: Build with Maven
+        run: mvn -B -DskipTests package -Dpaper.version=${{ matrix.paper-version }}
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CelestialShop-${{ matrix.name }}
+          path: target/*.jar
