@@ -18,16 +18,16 @@ import java.util.*;
 
 public class MarketplaceMenu implements Listener {
 
-    private static final String MAIN_TITLE = CelestialShopPlugin.color("&8CELESTIAL &7| &6Marketplace");
-    private static final String CAT_PREFIX = CelestialShopPlugin.color("&8Marketplace &7» &e");
-    private static final String TRADE_PREFIX = CelestialShopPlugin.color("&8Trade &7» &6");
+    private static final String MAIN_TITLE = CelestialShopPlugin.color("&8Marketplace");
+    private static final String CAT_PREFIX = CelestialShopPlugin.color("&8") ;
+    private static final String SPAWNER_CONFIRM_TITLE = CelestialShopPlugin.color("&8Spawner Purchase");
 
-    private static final int PAGE_SIZE = 45; // 6x9 chest: top 45 slots items, bottom row controls
+    private static final int PAGE_SIZE = 45;
 
     private final CelestialShopPlugin plugin;
     private final Map<UUID, Category> openCategory = new HashMap<>();
     private final Map<UUID, Integer> openPage = new HashMap<>();
-    private final Map<UUID, Boolean> sortByPrice = new HashMap<>();
+    private final Map<UUID, Integer> sortMode = new HashMap<>(); // 0=Featured, 1=A->Z, 2=Price Low->High
     private final Map<UUID, ShopItem> selectedItem = new HashMap<>();
 
     public MarketplaceMenu(CelestialShopPlugin plugin) {
@@ -39,132 +39,334 @@ public class MarketplaceMenu implements Listener {
         Inventory inv = Bukkit.createInventory(null, 45, MAIN_TITLE);
 
         ItemStack pane = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
-        for (int i = 0; i < inv.getSize(); i++) {
-            inv.setItem(i, pane);
-        }
+        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, pane);
 
-        inv.setItem(10, catIcon(Category.WHATS_NEW));
-        inv.setItem(11, catIcon(Category.WOOD));
-        inv.setItem(12, catIcon(Category.FARM_AND_FOOD));
-        inv.setItem(13, catIcon(Category.MOB_DROPS));
-        inv.setItem(14, catIcon(Category.DECORATION));
-        inv.setItem(16, catIcon(Category.BUILDING_BLOCKS));
-        inv.setItem(28, catIcon(Category.ORES));
-        inv.setItem(29, catIcon(Category.MISCELLANEOUS));
-        inv.setItem(30, catIcon(Category.SPAWNERS));
-
-        inv.setItem(34, makeItem(
-                Material.HOPPER,
-                CelestialShopPlugin.color("&aQuick Sell GUI"),
-                List.of(CelestialShopPlugin.color("&7Click to open &e/sell"))
+        inv.setItem(4, makeItem(
+                Material.NETHER_STAR,
+                CelestialShopPlugin.color("&e&lWHAT'S NEW"),
+                List.of(
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&f331 items &7were added to the shop."),
+                        CelestialShopPlugin.color("&7Every new item in one list."),
+                        "",
+                        CelestialShopPlugin.color("&8■ &fWood: &e48"),
+                        CelestialShopPlugin.color("&8■ &fFarm & Food: &e12"),
+                        CelestialShopPlugin.color("&8■ &fDecoration: &e44"),
+                        CelestialShopPlugin.color("&8■ &fBuilding Blocks: &e196"),
+                        CelestialShopPlugin.color("&8■ &fOres: &e3"),
+                        CelestialShopPlugin.color("&8■ &fMiscellaneous: &e28"),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click to Browse")
+                )
         ));
-        inv.setItem(40, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
 
+        inv.setItem(10, catIcon(Category.WOOD));
+        inv.setItem(11, catIcon(Category.FARM_AND_FOOD));
+        inv.setItem(12, catIcon(Category.MOB_DROPS));
+        inv.setItem(13, catIcon(Category.DECORATION));
+        inv.setItem(14, catIcon(Category.BUILDING_BLOCKS));
+        inv.setItem(15, catIcon(Category.ORES));
+        inv.setItem(16, catIcon(Category.MISCELLANEOUS));
+
+        inv.setItem(22, makeItem(
+                Material.SPAWNER,
+                CelestialShopPlugin.color("&d&lSPAWNERS"),
+                List.of(
+                        CelestialShopPlugin.color("&7Build a farm with your own mob spawner."),
+                        CelestialShopPlugin.color("&7Limited weekly stock, shared by everyone."),
+                        "",
+                        CelestialShopPlugin.color("&fLeft-click to browse spawners."),
+                        "",
+                        CelestialShopPlugin.color("&7Interact with Spawn Egg:"),
+                        CelestialShopPlugin.color("&9Sets Mob Type")
+                )
+        ));
+
+        inv.setItem(40, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
         player.openInventory(inv);
     }
 
     private ItemStack catIcon(Category cat) {
+        int actualCount = plugin.getCatalog().getItems(cat).size();
         return makeItem(
                 cat.icon,
                 CelestialShopPlugin.color("&e&l" + cat.title.toUpperCase(Locale.ROOT)),
                 List.of(
-                        CelestialShopPlugin.color("&7Click to browse &f" + cat.title),
-                        CelestialShopPlugin.color("&8CELESTIALPIXEL.ORG")
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&7| Browse the " + cat.title.toLowerCase(Locale.ROOT) + " market."),
+                        "",
+                        CelestialShopPlugin.color("&6Stats"),
+                        CelestialShopPlugin.color("&8■ &fItems: &e" + actualCount),
+                        CelestialShopPlugin.color("&8■ &fIn demand: &a▲ " + cat.inDemand + " &8· &fOn sale: &c▼ " + cat.onSale),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click to Browse")
                 )
         );
     }
 
     public void openCategory(Player player, Category category, int page) {
-        List<ShopItem> list = new ArrayList<>(plugin.getCatalog().getItems(category));
-        if (sortByPrice.getOrDefault(player.getUniqueId(), false)) {
-            list.sort(Comparator.comparingDouble(ShopItem::buyPrice));
+        if (category == Category.SPAWNERS) {
+            openSpawners(player);
+            return;
         }
 
+        List<ShopItem> list = getSortedItems(player, category);
         int maxPage = Math.max(0, (list.size() - 1) / PAGE_SIZE);
         int safePage = Math.max(0, Math.min(page, maxPage));
 
         openCategory.put(player.getUniqueId(), category);
         openPage.put(player.getUniqueId(), safePage);
 
-        Inventory inv = Bukkit.createInventory(null, 54, CAT_PREFIX + category.title + " (" + (safePage + 1) + "/" + (maxPage + 1) + ")");
+        Inventory inv = Bukkit.createInventory(null, 54, CAT_PREFIX + category.title);
 
         int start = safePage * PAGE_SIZE;
         int end = Math.min(list.size(), start + PAGE_SIZE);
         for (int i = start; i < end; i++) {
             ShopItem item = list.get(i);
             List<String> lore = new ArrayList<>();
+            lore.add(CelestialShopPlugin.color("&8CELESTIAL"));
+            lore.add("");
             lore.add(CelestialShopPlugin.color("&7Buy: &a$" + formatMoney(item.buyPrice())));
-            if (item.spawner() || item.sellPrice() <= 0) {
+            if (item.sellPrice() <= 0) {
                 lore.add(CelestialShopPlugin.color("&7Sell: &cNot Sellable"));
             } else {
                 lore.add(CelestialShopPlugin.color("&7Sell: &e$" + formatMoney(item.sellPrice())));
             }
-            lore.add(CelestialShopPlugin.color("&8Click to trade"));
+            lore.add("");
+            lore.add(CelestialShopPlugin.color("&e→ Click to Trade"));
             inv.setItem(i - start, makeItem(item.material(), CelestialShopPlugin.color("&f" + item.displayName()), lore));
         }
 
-        ItemStack border = makeItem(Material.BLACK_STAINED_GLASS_PANE, " ", List.of());
-        for (int i = 45; i < 54; i++) {
-            inv.setItem(i, border);
+        ItemStack border = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
+        for (int i = 45; i < 54; i++) inv.setItem(i, border);
+
+        if (safePage > 0) {
+            inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&ePrevious Page"), List.of(CelestialShopPlugin.color("&7Page " + safePage + "/" + (maxPage + 1)))));
+        } else {
+            inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
+        }
+
+        inv.setItem(49, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
+
+        if (safePage < maxPage) {
+            inv.setItem(50, makeItem(Material.ARROW, CelestialShopPlugin.color("&eNext Page"), List.of(CelestialShopPlugin.color("&7Page " + (safePage + 2) + "/" + (maxPage + 1)))));
+        }
+
+        int mode = sortMode.getOrDefault(player.getUniqueId(), 0);
+        String modeName = mode == 0 ? "Featured" : (mode == 1 ? "Name (A→Z)" : "Price (Low→High)");
+        String nextMode = mode == 0 ? "Name (A→Z)" : (mode == 1 ? "Price (Low→High)" : "Featured");
+        inv.setItem(53, makeItem(
+                Material.HOPPER,
+                CelestialShopPlugin.color("&d&lSORT & FILTER"),
+                List.of(
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&8■ &7Showing: &f" + modeName),
+                        CelestialShopPlugin.color("&8■ &7Items: &f" + list.size()),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click for " + nextMode)
+                )
+        ));
+
+        player.openInventory(inv);
+    }
+
+    private void openSpawners(Player player) {
+        openCategory.put(player.getUniqueId(), Category.SPAWNERS);
+        Inventory inv = Bukkit.createInventory(null, 54, CAT_PREFIX + "Spawners");
+
+        ItemStack border = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
+        for (int i = 0; i < 54; i++) inv.setItem(i, border);
+
+        inv.setItem(4, makeItem(
+                Material.SPAWNER,
+                CelestialShopPlugin.color("&d&lSPAWNER SHOP"),
+                List.of(
+                        CelestialShopPlugin.color("&7A limited supply, shared by all players."),
+                        CelestialShopPlugin.color("&7Refills Monday at 00:00."),
+                        "",
+                        CelestialShopPlugin.color("&eClick to refresh the available stock."),
+                        "",
+                        CelestialShopPlugin.color("&7Interact with Spawn Egg:"),
+                        CelestialShopPlugin.color("&9Sets Mob Type")
+                )
+        ));
+
+        List<ShopItem> spawners = plugin.getCatalog().getItems(Category.SPAWNERS);
+        int slot = 10;
+        for (ShopItem item : spawners) {
+            if (slot == 17 || slot == 18) slot = 19;
+            if (slot == 26 || slot == 27) slot = 28;
+            if (slot == 35 || slot == 36) slot = 37;
+            if (slot >= 44) break;
+
+            int stock = plugin.getCatalog().getStock(item.material());
+            String mobName = item.displayName().replace(" Spawn Egg", "").toUpperCase(Locale.ROOT) + " SPAWNER";
+            inv.setItem(slot, makeItem(
+                    item.material(),
+                    CelestialShopPlugin.color("&f&l" + mobName),
+                    List.of(
+                            CelestialShopPlugin.color("&8| &fPrice: &a$ " + formatMoney(item.buyPrice())),
+                            CelestialShopPlugin.color("&8| &fGlobal stock: &e" + stock + "/" + item.maxStock()),
+                            CelestialShopPlugin.color("&8| &fRestock: &7Weekly (Monday 00:00)"),
+                            "",
+                            CelestialShopPlugin.color("&dLeft-click to review this purchase.")
+                    )
+            ));
+            slot++;
         }
 
         inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
-        if (safePage > 0) {
-            inv.setItem(48, makeItem(Material.ARROW, CelestialShopPlugin.color("&aPrevious Page"), List.of()));
-        }
-        inv.setItem(49, makeItem(
-                Material.HOPPER,
-                CelestialShopPlugin.color("&6Sort & Filter"),
-                List.of(CelestialShopPlugin.color("&7Mode: &f" + (sortByPrice.getOrDefault(player.getUniqueId(), false) ? "Price (Low->High)" : "Default")))
-        ));
-        if (safePage < maxPage) {
-            inv.setItem(50, makeItem(Material.ARROW, CelestialShopPlugin.color("&aNext Page"), List.of()));
-        }
-        inv.setItem(53, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
+        inv.setItem(49, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
+        player.openInventory(inv);
+    }
 
+    private void openSpawnerConfirm(Player player, ShopItem item) {
+        selectedItem.put(player.getUniqueId(), item);
+        Inventory inv = Bukkit.createInventory(null, 45, SPAWNER_CONFIRM_TITLE);
+
+        ItemStack pane = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
+        for (int i = 0; i < 45; i++) inv.setItem(i, pane);
+
+        int stock = plugin.getCatalog().getStock(item.material());
+        inv.setItem(13, makeItem(
+                item.material(),
+                CelestialShopPlugin.color("&f&l" + item.displayName().replace(" Spawn Egg", "").toUpperCase(Locale.ROOT) + " SPAWNER"),
+                List.of(
+                        CelestialShopPlugin.color("&8| &fPrice: &a$ " + formatMoney(item.buyPrice())),
+                        CelestialShopPlugin.color("&8| &fGlobal stock: &e" + stock + "/" + item.maxStock())
+                )
+        ));
+
+        inv.setItem(22, makeItem(
+                Material.LIME_DYE,
+                CelestialShopPlugin.color("&a&lCONFIRM PURCHASE"),
+                List.of(
+                        CelestialShopPlugin.color("&7Total: &a$ " + formatMoney(item.buyPrice())),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click to Buy")
+                )
+        ));
+
+        inv.setItem(36, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
+        inv.setItem(40, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
         player.openInventory(inv);
     }
 
     public void openTrade(Player player, ShopItem item) {
         selectedItem.put(player.getUniqueId(), item);
-        Inventory inv = Bukkit.createInventory(null, 27, TRADE_PREFIX + item.displayName());
+        Inventory inv = Bukkit.createInventory(null, 45, CAT_PREFIX + item.displayName());
 
         ItemStack pane = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
-        for (int i = 0; i < 27; i++) {
-            inv.setItem(i, pane);
-        }
+        for (int i = 0; i < 45; i++) inv.setItem(i, pane);
 
         inv.setItem(4, makeItem(
                 item.material(),
-                CelestialShopPlugin.color("&e&l" + item.displayName()),
+                CelestialShopPlugin.color("&f" + item.displayName()),
                 List.of(
-                        CelestialShopPlugin.color("&7Buy Price: &a$" + formatMoney(item.buyPrice())),
-                        CelestialShopPlugin.color("&7Sell Price: " + (item.sellPrice() > 0 ? "&e$" + formatMoney(item.sellPrice()) : "&cNot Sellable"))
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&7Buy: &a$" + formatMoney(item.buyPrice())),
+                        CelestialShopPlugin.color("&7Sell: " + (item.sellPrice() > 0 ? "&e$" + formatMoney(item.sellPrice()) : "&cNot Sellable"))
                 )
         ));
 
-        inv.setItem(10, buyBtn(1, item.buyPrice()));
-        inv.setItem(11, buyBtn(16, item.buyPrice()));
-        inv.setItem(12, buyBtn(64, item.buyPrice()));
-        inv.setItem(13, makeItem(Material.CHEST, CelestialShopPlugin.color("&aBuy 5 Stacks (320)"), List.of(CelestialShopPlugin.color("&7Total: &a$" + formatMoney(item.buyPrice() * 320)))));
-        inv.setItem(14, makeItem(Material.ENDER_CHEST, CelestialShopPlugin.color("&2Fill Inventory"), List.of(CelestialShopPlugin.color("&7Buy max stacks to fill space"))));
+        // Left side: BUY buttons (LIME_DYE)
+        inv.setItem(19, dyeBuyBtn("BUY 1", 1, item.buyPrice()));
+        inv.setItem(20, dyeBuyBtn("BUY 16", 16, item.buyPrice()));
+        inv.setItem(21, dyeBuyBtn("BUY 64", 64, item.buyPrice()));
+        inv.setItem(28, dyeBuyBtn("BUY 5 STACKS", 320, item.buyPrice()));
 
-        if (!item.spawner() && item.sellPrice() > 0) {
-            inv.setItem(16, makeItem(Material.GOLD_INGOT, CelestialShopPlugin.color("&6Sell All"), List.of(CelestialShopPlugin.color("&7Rate: &e$" + formatMoney(item.sellPrice()) + " &7each"))));
+        int room = countFreeSlots(player) * item.material().getMaxStackSize();
+        inv.setItem(29, makeItem(
+                Material.LIME_DYE,
+                CelestialShopPlugin.color("&a&lFILL INVENTORY"),
+                List.of(
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&7| Buy as many as fit in your inventory."),
+                        "",
+                        CelestialShopPlugin.color("&8■ &fRoom For: &e" + room),
+                        CelestialShopPlugin.color("&8■ &fYou'd Get: &e" + room),
+                        CelestialShopPlugin.color("&8■ &fTotal: &a$ " + formatMoney(room * item.buyPrice())),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click to Fill")
+                )
+        ));
+
+        // Right side: SELL buttons (RED_DYE)
+        int held = countMaterial(player, item.material());
+        if (item.sellPrice() > 0) {
+            inv.setItem(23, dyeSellBtn("SELL 1", 1, item.sellPrice()));
+            inv.setItem(24, dyeSellBtn("SELL 16", 16, item.sellPrice()));
+            inv.setItem(25, dyeSellBtn("SELL 64", 64, item.sellPrice()));
+            inv.setItem(32, makeItem(
+                    Material.RED_DYE,
+                    CelestialShopPlugin.color("&c&lSELL ALL"),
+                    List.of(
+                            CelestialShopPlugin.color("&8CELESTIAL"),
+                            "",
+                            CelestialShopPlugin.color("&7| Sell every one you're holding."),
+                            "",
+                            CelestialShopPlugin.color("&8■ &fYou Have: &e" + held),
+                            CelestialShopPlugin.color("&8■ &fTotal: &a$ " + formatMoney(held * item.sellPrice())),
+                            "",
+                            CelestialShopPlugin.color("&e→ Click to Sell All")
+                    )
+            ));
         } else {
-            inv.setItem(16, makeItem(Material.REDSTONE_BLOCK, CelestialShopPlugin.color("&cNot Sellable"), List.of(CelestialShopPlugin.color("&7This item cannot be sold"))));
+            inv.setItem(24, makeItem(
+                    Material.RED_DYE,
+                    CelestialShopPlugin.color("&c&lNOT SELLABLE"),
+                    List.of(CelestialShopPlugin.color("&7This item cannot be sold."))
+            ));
         }
 
-        inv.setItem(22, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
+        inv.setItem(40, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
         player.openInventory(inv);
     }
 
-    private ItemStack buyBtn(int qty, double unitPrice) {
+    private ItemStack dyeBuyBtn(String label, int qty, double unitPrice) {
         return makeItem(
-                Material.LIME_CONCRETE,
-                CelestialShopPlugin.color("&aBuy " + qty),
-                List.of(CelestialShopPlugin.color("&7Total: &a$" + formatMoney(unitPrice * qty)))
+                Material.LIME_DYE,
+                CelestialShopPlugin.color("&a&l" + label),
+                List.of(
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&8■ &fAmount: &e" + qty),
+                        CelestialShopPlugin.color("&8■ &fTotal: &a$ " + formatMoney(unitPrice * qty)),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click to Confirm")
+                )
         );
+    }
+
+    private ItemStack dyeSellBtn(String label, int qty, double unitPrice) {
+        return makeItem(
+                Material.RED_DYE,
+                CelestialShopPlugin.color("&c&l" + label),
+                List.of(
+                        CelestialShopPlugin.color("&8CELESTIAL"),
+                        "",
+                        CelestialShopPlugin.color("&8■ &fAmount: &e" + qty),
+                        CelestialShopPlugin.color("&8■ &fTotal: &a$ " + formatMoney(unitPrice * qty)),
+                        "",
+                        CelestialShopPlugin.color("&e→ Click to Confirm")
+                )
+        );
+    }
+
+    private List<ShopItem> getSortedItems(Player player, Category cat) {
+        List<ShopItem> list = new ArrayList<>(plugin.getCatalog().getItems(cat));
+        int mode = sortMode.getOrDefault(player.getUniqueId(), 0);
+        if (mode == 1) {
+            list.sort(Comparator.comparing(ShopItem::displayName));
+        } else if (mode == 2) {
+            list.sort(Comparator.comparingDouble(ShopItem::buyPrice));
+        }
+        return list;
     }
 
     @EventHandler
@@ -178,57 +380,101 @@ public class MarketplaceMenu implements Listener {
             e.setCancelled(true);
             int slot = e.getRawSlot();
             Category cat = switch (slot) {
-                case 10 -> Category.WHATS_NEW;
-                case 11 -> Category.WOOD;
-                case 12 -> Category.FARM_AND_FOOD;
-                case 13 -> Category.MOB_DROPS;
-                case 14 -> Category.DECORATION;
-                case 16 -> Category.BUILDING_BLOCKS;
-                case 28 -> Category.ORES;
-                case 29 -> Category.MISCELLANEOUS;
-                case 30 -> Category.SPAWNERS;
+                case 4 -> Category.WHATS_NEW;
+                case 10 -> Category.WOOD;
+                case 11 -> Category.FARM_AND_FOOD;
+                case 12 -> Category.MOB_DROPS;
+                case 13 -> Category.DECORATION;
+                case 14 -> Category.BUILDING_BLOCKS;
+                case 15 -> Category.ORES;
+                case 16 -> Category.MISCELLANEOUS;
+                case 22 -> Category.SPAWNERS;
                 default -> null;
             };
             if (cat != null) {
                 ShopCatalog.playOpenTung(player);
                 openCategory(player, cat, 0);
-            } else if (slot == 34) {
-                ShopCatalog.playOpenTung(player);
-                plugin.getSellMenu().open(player);
             } else if (slot == 40) {
                 player.closeInventory();
             }
             return;
         }
 
-        if (title.startsWith(CAT_PREFIX)) {
+        if (title.equals(SPAWNER_CONFIRM_TITLE)) {
+            e.setCancelled(true);
+            ShopItem item = selectedItem.get(player.getUniqueId());
+            if (item == null) return;
+            int slot = e.getRawSlot();
+            if (slot == 36) {
+                ShopCatalog.playPageTurn(player);
+                openSpawners(player);
+            } else if (slot == 40) {
+                player.closeInventory();
+            } else if (slot == 22) {
+                if (plugin.getCatalog().getStock(item.material()) <= 0) {
+                    ShopCatalog.playNotSellableUmm(player);
+                    player.sendMessage(CelestialShopPlugin.color("&cOut of global stock!"));
+                    return;
+                }
+                if (!plugin.getEconomy().has(player, item.buyPrice())) {
+                    ShopCatalog.playNotSellableUmm(player);
+                    player.sendMessage(CelestialShopPlugin.color("&cNot enough balance! Need &e$" + formatMoney(item.buyPrice())));
+                    return;
+                }
+                plugin.getEconomy().withdrawPlayer(player, item.buyPrice());
+                plugin.getCatalog().consumeStock(item.material());
+                giveItems(player, item.material(), 1);
+                ShopCatalog.playOpenTung(player);
+                player.sendMessage(CelestialShopPlugin.color("&aPurchased &f" + item.displayName() + " &afor &e$" + formatMoney(item.buyPrice())));
+                openSpawners(player);
+            }
+            return;
+        }
+
+        if (title.equals(CAT_PREFIX + "Spawners")) {
             e.setCancelled(true);
             int slot = e.getRawSlot();
-            Category cat = openCategory.get(player.getUniqueId());
-            int page = openPage.getOrDefault(player.getUniqueId(), 0);
-            if (cat == null) return;
-
-            if (slot == 45) {
+            if (slot == 4) {
+                ShopCatalog.playOpenTung(player);
+                openSpawners(player);
+            } else if (slot == 45) {
                 ShopCatalog.playPageTurn(player);
                 open(player);
-            } else if (slot == 48) {
-                ShopCatalog.playPageTurn(player);
-                openCategory(player, cat, page - 1);
             } else if (slot == 49) {
-                boolean nextSort = !sortByPrice.getOrDefault(player.getUniqueId(), false);
-                sortByPrice.put(player.getUniqueId(), nextSort);
-                ShopCatalog.playOpenTung(player);
-                openCategory(player, cat, 0);
-            } else if (slot == 50) {
+                player.closeInventory();
+            } else if (slot < 45 && clicked.getType().name().endsWith("_SPAWN_EGG")) {
+                for (ShopItem s : plugin.getCatalog().getItems(Category.SPAWNERS)) {
+                    if (s.material() == clicked.getType()) {
+                        ShopCatalog.playOpenTung(player);
+                        openSpawnerConfirm(player, s);
+                        return;
+                    }
+                }
+            }
+            return;
+        }
+
+        Category cat = openCategory.get(player.getUniqueId());
+        if (cat != null && title.equals(CAT_PREFIX + cat.title)) {
+            e.setCancelled(true);
+            int slot = e.getRawSlot();
+            int page = openPage.getOrDefault(player.getUniqueId(), 0);
+            if (slot == 45) {
+                ShopCatalog.playPageTurn(player);
+                if (page > 0) openCategory(player, cat, page - 1);
+                else open(player);
+            } else if (slot == 49) {
+                player.closeInventory();
+            } else if (slot == 50 && clicked.getType() == Material.ARROW) {
                 ShopCatalog.playPageTurn(player);
                 openCategory(player, cat, page + 1);
             } else if (slot == 53) {
-                player.closeInventory();
+                int next = (sortMode.getOrDefault(player.getUniqueId(), 0) + 1) % 3;
+                sortMode.put(player.getUniqueId(), next);
+                ShopCatalog.playOpenTung(player);
+                openCategory(player, cat, 0);
             } else if (slot < 45) {
-                List<ShopItem> list = new ArrayList<>(plugin.getCatalog().getItems(cat));
-                if (sortByPrice.getOrDefault(player.getUniqueId(), false)) {
-                    list.sort(Comparator.comparingDouble(ShopItem::buyPrice));
-                }
+                List<ShopItem> list = getSortedItems(player, cat);
                 int idx = page * PAGE_SIZE + slot;
                 if (idx < list.size()) {
                     ShopCatalog.playOpenTung(player);
@@ -238,27 +484,23 @@ public class MarketplaceMenu implements Listener {
             return;
         }
 
-        if (title.startsWith(TRADE_PREFIX)) {
+        ShopItem sel = selectedItem.get(player.getUniqueId());
+        if (sel != null && title.equals(CAT_PREFIX + sel.displayName())) {
             e.setCancelled(true);
-            ShopItem item = selectedItem.get(player.getUniqueId());
-            if (item == null) return;
-
             int slot = e.getRawSlot();
-            if (slot == 22) {
+            if (slot == 40) {
                 ShopCatalog.playPageTurn(player);
-                Category cat = openCategory.getOrDefault(player.getUniqueId(), Category.WHATS_NEW);
-                int page = openPage.getOrDefault(player.getUniqueId(), 0);
-                openCategory(player, cat, page);
+                openCategory(player, openCategory.getOrDefault(player.getUniqueId(), Category.WOOD), openPage.getOrDefault(player.getUniqueId(), 0));
                 return;
             }
 
-            if (slot == 10 || slot == 11 || slot == 12 || slot == 13 || slot == 14) {
+            if (slot == 19 || slot == 20 || slot == 21 || slot == 28 || slot == 29) {
                 int qty = switch (slot) {
-                    case 10 -> 1;
-                    case 11 -> 16;
-                    case 12 -> 64;
-                    case 13 -> 320;
-                    case 14 -> countFreeSlots(player) * item.material().getMaxStackSize();
+                    case 19 -> 1;
+                    case 20 -> 16;
+                    case 21 -> 64;
+                    case 28 -> 320;
+                    case 29 -> countFreeSlots(player) * sel.material().getMaxStackSize();
                     default -> 0;
                 };
                 if (qty <= 0) {
@@ -266,41 +508,52 @@ public class MarketplaceMenu implements Listener {
                     player.sendMessage(CelestialShopPlugin.color("&cNo free inventory space!"));
                     return;
                 }
-                double total = item.buyPrice() * qty;
+                double total = sel.buyPrice() * qty;
                 if (!plugin.getEconomy().has(player, total)) {
                     ShopCatalog.playNotSellableUmm(player);
                     player.sendMessage(CelestialShopPlugin.color("&cNot enough balance! Need &e$" + formatMoney(total)));
                     return;
                 }
                 plugin.getEconomy().withdrawPlayer(player, total);
-                giveItems(player, item.material(), qty);
+                giveItems(player, sel.material(), qty);
                 ShopCatalog.playOpenTung(player);
-                player.sendMessage(CelestialShopPlugin.color("&aBought &f" + qty + "x " + item.displayName() + " &afor &e$" + formatMoney(total)));
-            } else if (slot == 16) {
-                if (item.spawner() || item.sellPrice() <= 0) {
+                player.sendMessage(CelestialShopPlugin.color("&aBought &f" + qty + "x " + sel.displayName() + " &afor &e$" + formatMoney(total)));
+                openTrade(player, sel);
+                return;
+            }
+
+            if (slot == 23 || slot == 24 || slot == 25 || slot == 32) {
+                if (sel.sellPrice() <= 0) {
                     ShopCatalog.playNotSellableUmm(player);
                     player.sendMessage(CelestialShopPlugin.color("&cThis item cannot be sold!"));
                     return;
                 }
-                int count = countMaterial(player, item.material());
-                if (count <= 0) {
+                int held = countMaterial(player, sel.material());
+                int want = switch (slot) {
+                    case 23 -> 1;
+                    case 24 -> 16;
+                    case 25 -> 64;
+                    case 32 -> held;
+                    default -> 0;
+                };
+                if (held <= 0 || held < want) {
                     ShopCatalog.playNotSellableUmm(player);
-                    player.sendMessage(CelestialShopPlugin.color("&cYou have no &f" + item.displayName() + " &cto sell!"));
+                    player.sendMessage(CelestialShopPlugin.color("&cYou don't have enough &f" + sel.displayName() + " &cto sell!"));
                     return;
                 }
-                removeMaterial(player, item.material(), count);
-                double earned = count * item.sellPrice();
+                removeMaterial(player, sel.material(), want);
+                double earned = want * sel.sellPrice();
                 plugin.getEconomy().depositPlayer(player, earned);
                 ShopCatalog.playOpenTung(player);
-                player.sendMessage(CelestialShopPlugin.color("&aSold &f" + count + "x " + item.displayName() + " &afor &e$" + formatMoney(earned)));
+                player.sendMessage(CelestialShopPlugin.color("&aSold &f" + want + "x " + sel.displayName() + " &afor &e$" + formatMoney(earned)));
+                openTrade(player, sel);
             }
         }
     }
 
     private int countFreeSlots(Player player) {
         int free = 0;
-        ItemStack[] storage = player.getInventory().getStorageContents();
-        for (ItemStack stack : storage) {
+        for (ItemStack stack : player.getInventory().getStorageContents()) {
             if (stack == null || stack.getType() == Material.AIR) free++;
         }
         return free;
@@ -354,6 +607,6 @@ public class MarketplaceMenu implements Listener {
     }
 
     private String formatMoney(double amount) {
-        return String.format(Locale.US, "%.2f", amount);
+        return String.format(Locale.US, "%,.2f", amount);
     }
 }
