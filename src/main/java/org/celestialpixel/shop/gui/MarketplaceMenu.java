@@ -2,12 +2,15 @@ package org.celestialpixel.shop.gui;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.block.CreatureSpawner;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.celestialpixel.shop.CelestialShopPlugin;
 import org.celestialpixel.shop.data.ShopCatalog;
@@ -27,7 +30,7 @@ public class MarketplaceMenu implements Listener {
     private final CelestialShopPlugin plugin;
     private final Map<UUID, Category> openCategory = new HashMap<>();
     private final Map<UUID, Integer> openPage = new HashMap<>();
-    private final Map<UUID, Integer> sortMode = new HashMap<>(); // 0=Featured, 1=A->Z, 2=Price Low->High
+    private final Map<UUID, Integer> sortMode = new HashMap<>();
     private final Map<UUID, ShopItem> selectedItem = new HashMap<>();
 
     public MarketplaceMenu(CelestialShopPlugin plugin) {
@@ -36,7 +39,6 @@ public class MarketplaceMenu implements Listener {
 
     public void open(Player player) {
         openCategory.remove(player.getUniqueId());
-        // 4 rows (36 slots) — niche ki 1 extra line hata di gayi hai
         Inventory inv = Bukkit.createInventory(null, 36, MAIN_TITLE);
 
         ItemStack pane = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
@@ -74,13 +76,10 @@ public class MarketplaceMenu implements Listener {
                 Material.SPAWNER,
                 CelestialShopPlugin.color("&d&lSPAWNERS"),
                 List.of(
-                        CelestialShopPlugin.color("&7Build a farm with your own mob spawner."),
-                        CelestialShopPlugin.color("&7Limited weekly stock, shared by everyone."),
+                        CelestialShopPlugin.color("&7Real SmartSpawners for your farms."),
+                        CelestialShopPlugin.color("&aUnlimited Stock &7— buy anytime!"),
                         "",
-                        CelestialShopPlugin.color("&fLeft-click to browse spawners."),
-                        "",
-                        CelestialShopPlugin.color("&7Interact with Spawn Egg:"),
-                        CelestialShopPlugin.color("&9Sets Mob Type")
+                        CelestialShopPlugin.color("&e→ Click to Browse Spawners")
                 )
         ));
 
@@ -109,7 +108,7 @@ public class MarketplaceMenu implements Listener {
 
     public void openCategory(Player player, Category category, int page) {
         if (category == Category.SPAWNERS) {
-            openSpawners(player);
+            openSpawners(player, page);
             return;
         }
 
@@ -143,18 +142,14 @@ public class MarketplaceMenu implements Listener {
         ItemStack border = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 45; i < 54; i++) inv.setItem(i, border);
 
-        // Slot 45: Hamesha Back button
         inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of(CelestialShopPlugin.color("&7Back to Marketplace"))));
 
-        // Slot 48: Close ke left side mein Previous Page (sirf page 2+ par dikhega)
         if (safePage > 0) {
             inv.setItem(48, makeItem(Material.ARROW, CelestialShopPlugin.color("&ePrevious Page"), List.of(CelestialShopPlugin.color("&7Page " + safePage + "/" + (maxPage + 1)))));
         }
 
-        // Slot 49: Close (Barrier)
         inv.setItem(49, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
 
-        // Slot 50: Close ke right side mein Next Page
         if (safePage < maxPage) {
             inv.setItem(50, makeItem(Material.ARROW, CelestialShopPlugin.color("&eNext Page"), List.of(CelestialShopPlugin.color("&7Page " + (safePage + 2) + "/" + (maxPage + 1)))));
         }
@@ -178,53 +173,43 @@ public class MarketplaceMenu implements Listener {
         player.openInventory(inv);
     }
 
-    private void openSpawners(Player player) {
+    private void openSpawners(Player player, int page) {
+        List<ShopItem> spawners = plugin.getCatalog().getItems(Category.SPAWNERS);
+        int maxPage = Math.max(0, (spawners.size() - 1) / PAGE_SIZE);
+        int safePage = Math.max(0, Math.min(page, maxPage));
+
         openCategory.put(player.getUniqueId(), Category.SPAWNERS);
+        openPage.put(player.getUniqueId(), safePage);
+
         Inventory inv = Bukkit.createInventory(null, 54, CAT_PREFIX + "Spawners");
 
-        ItemStack border = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
-        for (int i = 0; i < 54; i++) inv.setItem(i, border);
-
-        inv.setItem(4, makeItem(
-                Material.SPAWNER,
-                CelestialShopPlugin.color("&d&lSPAWNER SHOP"),
-                List.of(
-                        CelestialShopPlugin.color("&7A limited supply, shared by all players."),
-                        CelestialShopPlugin.color("&7Refills Monday at 00:00."),
-                        "",
-                        CelestialShopPlugin.color("&eClick to refresh the available stock."),
-                        "",
-                        CelestialShopPlugin.color("&7Interact with Spawn Egg:"),
-                        CelestialShopPlugin.color("&9Sets Mob Type")
-                )
-        ));
-
-        List<ShopItem> spawners = plugin.getCatalog().getItems(Category.SPAWNERS);
-        int slot = 10;
-        for (ShopItem item : spawners) {
-            if (slot == 17 || slot == 18) slot = 19;
-            if (slot == 26 || slot == 27) slot = 28;
-            if (slot == 35 || slot == 36) slot = 37;
-            if (slot >= 44) break;
-
-            int stock = plugin.getCatalog().getStock(item.material());
-            String mobName = item.displayName().replace(" Spawn Egg", "").toUpperCase(Locale.ROOT) + " SPAWNER";
-            inv.setItem(slot, makeItem(
-                    item.material(),
-                    CelestialShopPlugin.color("&f&l" + mobName),
-                    List.of(
-                            CelestialShopPlugin.color("&8| &fPrice: &a$ " + formatMoney(item.buyPrice())),
-                            CelestialShopPlugin.color("&8| &fGlobal stock: &e" + stock + "/" + item.maxStock()),
-                            CelestialShopPlugin.color("&8| &fRestock: &7Weekly (Monday 00:00)"),
-                            "",
-                            CelestialShopPlugin.color("&dLeft-click to review this purchase.")
-                    )
-            ));
-            slot++;
+        int start = safePage * PAGE_SIZE;
+        int end = Math.min(spawners.size(), start + PAGE_SIZE);
+        for (int i = start; i < end; i++) {
+            ShopItem item = spawners.get(i);
+            List<String> lore = List.of(
+                    CelestialShopPlugin.color("&8CELESTIAL • SMARTSPAWNER"),
+                    "",
+                    CelestialShopPlugin.color("&8| &fPrice: &a$ " + formatMoney(item.buyPrice())),
+                    CelestialShopPlugin.color("&8| &fStock: &aUnlimited"),
+                    "",
+                    CelestialShopPlugin.color("&dLeft-click to buy this spawner.")
+            );
+            inv.setItem(i - start, makeSpawnerItem(item.entityType(), CelestialShopPlugin.color("&f&l" + item.displayName().toUpperCase(Locale.ROOT)), lore, 1));
         }
 
-        inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
+        ItemStack border = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
+        for (int i = 45; i < 54; i++) inv.setItem(i, border);
+
+        inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of(CelestialShopPlugin.color("&7Back to Marketplace"))));
+        if (safePage > 0) {
+            inv.setItem(48, makeItem(Material.ARROW, CelestialShopPlugin.color("&ePrevious Page"), List.of(CelestialShopPlugin.color("&7Page " + safePage + "/" + (maxPage + 1)))));
+        }
         inv.setItem(49, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
+        if (safePage < maxPage) {
+            inv.setItem(50, makeItem(Material.ARROW, CelestialShopPlugin.color("&eNext Page"), List.of(CelestialShopPlugin.color("&7Page " + (safePage + 2) + "/" + (maxPage + 1)))));
+        }
+
         player.openInventory(inv);
     }
 
@@ -235,14 +220,14 @@ public class MarketplaceMenu implements Listener {
         ItemStack pane = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 0; i < 45; i++) inv.setItem(i, pane);
 
-        int stock = plugin.getCatalog().getStock(item.material());
-        inv.setItem(13, makeItem(
-                item.material(),
-                CelestialShopPlugin.color("&f&l" + item.displayName().replace(" Spawn Egg", "").toUpperCase(Locale.ROOT) + " SPAWNER"),
+        inv.setItem(13, makeSpawnerItem(
+                item.entityType(),
+                CelestialShopPlugin.color("&f&l" + item.displayName().toUpperCase(Locale.ROOT)),
                 List.of(
                         CelestialShopPlugin.color("&8| &fPrice: &a$ " + formatMoney(item.buyPrice())),
-                        CelestialShopPlugin.color("&8| &fGlobal stock: &e" + stock + "/" + item.maxStock())
-                )
+                        CelestialShopPlugin.color("&8| &fStock: &aUnlimited")
+                ),
+                1
         ));
 
         inv.setItem(22, makeItem(
@@ -278,7 +263,6 @@ public class MarketplaceMenu implements Listener {
                 )
         ));
 
-        // Left side: BUY buttons (LIME_DYE)
         inv.setItem(19, dyeBuyBtn("BUY 1", 1, item.buyPrice()));
         inv.setItem(20, dyeBuyBtn("BUY 16", 16, item.buyPrice()));
         inv.setItem(21, dyeBuyBtn("BUY 64", 64, item.buyPrice()));
@@ -301,7 +285,6 @@ public class MarketplaceMenu implements Listener {
                 )
         ));
 
-        // Right side: SELL buttons (RED_DYE)
         int held = countMaterial(player, item.material());
         if (item.sellPrice() > 0) {
             inv.setItem(23, dyeSellBtn("SELL 1", 1, item.sellPrice()));
@@ -397,7 +380,7 @@ public class MarketplaceMenu implements Listener {
                 default -> null;
             };
             if (cat != null) {
-                ShopCatalog.playPageTurn(player); // Katak sound on category click
+                ShopCatalog.playPageTurn(player);
                 openCategory(player, cat, 0);
             } else if (slot == 31) {
                 ShopCatalog.playPageTurn(player);
@@ -413,27 +396,21 @@ public class MarketplaceMenu implements Listener {
             int slot = e.getRawSlot();
             if (slot == 36) {
                 ShopCatalog.playPageTurn(player);
-                openSpawners(player);
+                openSpawners(player, openPage.getOrDefault(player.getUniqueId(), 0));
             } else if (slot == 40) {
                 ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             } else if (slot == 22) {
-                if (plugin.getCatalog().getStock(item.material()) <= 0) {
-                    ShopCatalog.playNotSellableUmm(player);
-                    player.sendMessage(CelestialShopPlugin.color("&cOut of global stock!"));
-                    return;
-                }
                 if (!plugin.getEconomy().has(player, item.buyPrice())) {
                     ShopCatalog.playNotSellableUmm(player);
                     player.sendMessage(CelestialShopPlugin.color("&cNot enough balance! Need &e$" + formatMoney(item.buyPrice())));
                     return;
                 }
                 plugin.getEconomy().withdrawPlayer(player, item.buyPrice());
-                plugin.getCatalog().consumeStock(item.material());
-                giveItems(player, item.material(), 1);
-                ShopCatalog.playOpenTung(player); // Tung sound on buy
+                giveSpawner(player, item);
+                ShopCatalog.playOpenTung(player);
                 player.sendMessage(CelestialShopPlugin.color("&aPurchased &f" + item.displayName() + " &afor &e$" + formatMoney(item.buyPrice())));
-                openSpawners(player);
+                openSpawners(player, openPage.getOrDefault(player.getUniqueId(), 0));
             }
             return;
         }
@@ -441,22 +418,25 @@ public class MarketplaceMenu implements Listener {
         if (title.equals(CAT_PREFIX + "Spawners")) {
             e.setCancelled(true);
             int slot = e.getRawSlot();
-            if (slot == 4) {
-                ShopCatalog.playPageTurn(player);
-                openSpawners(player);
-            } else if (slot == 45) {
+            int page = openPage.getOrDefault(player.getUniqueId(), 0);
+            if (slot == 45) {
                 ShopCatalog.playPageTurn(player);
                 open(player);
+            } else if (slot == 48 && clicked.getType() == Material.ARROW && page > 0) {
+                ShopCatalog.playPageTurn(player);
+                openSpawners(player, page - 1);
             } else if (slot == 49) {
                 ShopCatalog.playPageTurn(player);
                 player.closeInventory();
-            } else if (slot < 45 && clicked.getType().name().endsWith("_SPAWN_EGG")) {
-                for (ShopItem s : plugin.getCatalog().getItems(Category.SPAWNERS)) {
-                    if (s.material() == clicked.getType()) {
-                        ShopCatalog.playPageTurn(player); // Katak sound on item click
-                        openSpawnerConfirm(player, s);
-                        return;
-                    }
+            } else if (slot == 50 && clicked.getType() == Material.ARROW) {
+                ShopCatalog.playPageTurn(player);
+                openSpawners(player, page + 1);
+            } else if (slot < 45 && clicked.getType() == Material.SPAWNER) {
+                List<ShopItem> spawners = plugin.getCatalog().getItems(Category.SPAWNERS);
+                int idx = page * PAGE_SIZE + slot;
+                if (idx < spawners.size()) {
+                    ShopCatalog.playPageTurn(player);
+                    openSpawnerConfirm(player, spawners.get(idx));
                 }
             }
             return;
@@ -468,27 +448,27 @@ public class MarketplaceMenu implements Listener {
             int slot = e.getRawSlot();
             int page = openPage.getOrDefault(player.getUniqueId(), 0);
             if (slot == 45) {
-                ShopCatalog.playPageTurn(player); // Katak sound on Back
+                ShopCatalog.playPageTurn(player);
                 open(player);
             } else if (slot == 48 && clicked.getType() == Material.ARROW && page > 0) {
-                ShopCatalog.playPageTurn(player); // Katak sound on Previous Page
+                ShopCatalog.playPageTurn(player);
                 openCategory(player, cat, page - 1);
             } else if (slot == 49) {
                 ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             } else if (slot == 50 && clicked.getType() == Material.ARROW) {
-                ShopCatalog.playPageTurn(player); // Katak sound on Next Page
+                ShopCatalog.playPageTurn(player);
                 openCategory(player, cat, page + 1);
             } else if (slot == 53) {
                 int next = (sortMode.getOrDefault(player.getUniqueId(), 0) + 1) % 3;
                 sortMode.put(player.getUniqueId(), next);
-                ShopCatalog.playPageTurn(player); // Katak sound on Sort
+                ShopCatalog.playPageTurn(player);
                 openCategory(player, cat, 0);
             } else if (slot < 45) {
                 List<ShopItem> list = getSortedItems(player, cat);
                 int idx = page * PAGE_SIZE + slot;
                 if (idx < list.size()) {
-                    ShopCatalog.playPageTurn(player); // Katak sound on opening trade
+                    ShopCatalog.playPageTurn(player);
                     openTrade(player, list.get(idx));
                 }
             }
@@ -500,7 +480,7 @@ public class MarketplaceMenu implements Listener {
             e.setCancelled(true);
             int slot = e.getRawSlot();
             if (slot == 40) {
-                ShopCatalog.playPageTurn(player); // Katak sound on Back
+                ShopCatalog.playPageTurn(player);
                 openCategory(player, openCategory.getOrDefault(player.getUniqueId(), Category.WOOD), openPage.getOrDefault(player.getUniqueId(), 0));
                 return;
             }
@@ -527,7 +507,7 @@ public class MarketplaceMenu implements Listener {
                 }
                 plugin.getEconomy().withdrawPlayer(player, total);
                 giveItems(player, sel.material(), qty);
-                ShopCatalog.playOpenTung(player); // Tung sound on buy
+                ShopCatalog.playOpenTung(player);
                 player.sendMessage(CelestialShopPlugin.color("&aBought &f" + qty + "x " + sel.displayName() + " &afor &e$" + formatMoney(total)));
                 openTrade(player, sel);
                 return;
@@ -555,10 +535,42 @@ public class MarketplaceMenu implements Listener {
                 removeMaterial(player, sel.material(), want);
                 double earned = want * sel.sellPrice();
                 plugin.getEconomy().depositPlayer(player, earned);
-                ShopCatalog.playOpenTung(player); // Tung sound on sell
+                ShopCatalog.playOpenTung(player);
                 player.sendMessage(CelestialShopPlugin.color("&aSold &f" + want + "x " + sel.displayName() + " &afor &e$" + formatMoney(earned)));
                 openTrade(player, sel);
             }
+        }
+    }
+
+    private ItemStack makeSpawnerItem(EntityType type, String name, List<String> lore, int amount) {
+        ItemStack stack = new ItemStack(Material.SPAWNER, amount);
+        ItemMeta meta = stack.getItemMeta();
+        if (meta instanceof BlockStateMeta bsm && type != null) {
+            if (bsm.getBlockState() instanceof CreatureSpawner cs) {
+                cs.setSpawnedType(type);
+                bsm.setBlockState(cs);
+            }
+            bsm.setDisplayName(name);
+            if (!lore.isEmpty()) bsm.setLore(lore);
+            stack.setItemMeta(bsm);
+        } else if (meta != null) {
+            meta.setDisplayName(name);
+            if (!lore.isEmpty()) meta.setLore(lore);
+            stack.setItemMeta(meta);
+        }
+        return stack;
+    }
+
+    private void giveSpawner(Player player, ShopItem item) {
+        ItemStack spawner = makeSpawnerItem(
+                item.entityType(),
+                CelestialShopPlugin.color("&f&l" + item.displayName()),
+                List.of(CelestialShopPlugin.color("&7Type: &e" + item.entityType().name())),
+                1
+        );
+        Map<Integer, ItemStack> left = player.getInventory().addItem(spawner);
+        for (ItemStack drop : left.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), drop);
         }
     }
 
