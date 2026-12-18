@@ -36,7 +36,8 @@ public class MarketplaceMenu implements Listener {
 
     public void open(Player player) {
         openCategory.remove(player.getUniqueId());
-        Inventory inv = Bukkit.createInventory(null, 45, MAIN_TITLE);
+        // 4 rows (36 slots) — niche ki 1 extra line hata di gayi hai
+        Inventory inv = Bukkit.createInventory(null, 36, MAIN_TITLE);
 
         ItemStack pane = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, pane);
@@ -83,7 +84,7 @@ public class MarketplaceMenu implements Listener {
                 )
         ));
 
-        inv.setItem(40, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
+        inv.setItem(31, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
         player.openInventory(inv);
     }
 
@@ -394,7 +395,7 @@ public class MarketplaceMenu implements Listener {
             if (cat != null) {
                 ShopCatalog.playOpenTung(player);
                 openCategory(player, cat, 0);
-            } else if (slot == 40) {
+            } else if (slot == 31) {
                 player.closeInventory();
             }
             return;
