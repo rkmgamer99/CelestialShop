@@ -171,7 +171,7 @@ public class ShopCatalog {
         add(Category.ORES, Material.GLOWSTONE_DUST, 14, 3.5, false, 0);
         add(Category.ORES, Material.IRON_NUGGET, 3, 0.75, false, 0);
 
-        // === Miscellaneous Essential & Special Blocks (No Armor!) ===
+        // === Miscellaneous Essential & Special Blocks (No Armor & No Tools!) ===
         add(Category.MISCELLANEOUS, Material.SPONGE, 250, 62.5, false, 0);
         add(Category.MISCELLANEOUS, Material.WET_SPONGE, 250, 62.5, false, 0);
         add(Category.MISCELLANEOUS, Material.ENDER_CHEST, 500, 125, false, 0);
@@ -230,8 +230,8 @@ public class ShopCatalog {
                 continue;
             }
 
-            // Skip all armor pieces so they don't appear in Miscellaneous
-            if (isArmor(n)) {
+            // Skip all armor AND tools so they don't appear in Miscellaneous
+            if (isArmor(n) || isTool(n)) {
                 continue;
             }
 
@@ -260,6 +260,14 @@ public class ShopCatalog {
         return n.endsWith("_HELMET") || n.endsWith("_CHESTPLATE")
                 || n.endsWith("_LEGGINGS") || n.endsWith("_BOOTS")
                 || n.endsWith("_HORSE_ARMOR") || n.equals("TURTLE_HELMET");
+    }
+
+    private boolean isTool(String n) {
+        return n.endsWith("_SWORD") || n.endsWith("_PICKAXE") || n.endsWith("_AXE")
+                || n.endsWith("_SHOVEL") || n.endsWith("_HOE") || n.equals("BOW")
+                || n.equals("CROSSBOW") || n.equals("TRIDENT") || n.equals("MACE")
+                || n.equals("SHIELD") || n.equals("FISHING_ROD") || n.equals("BRUSH")
+                || n.equals("CARROT_ON_A_STICK") || n.equals("WARPED_FUNGUS_ON_A_STICK");
     }
 
     private void trimAndBalanceCategories() {
