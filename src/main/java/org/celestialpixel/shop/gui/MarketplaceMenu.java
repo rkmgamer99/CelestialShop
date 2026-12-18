@@ -19,7 +19,7 @@ import java.util.*;
 public class MarketplaceMenu implements Listener {
 
     private static final String MAIN_TITLE = CelestialShopPlugin.color("&8Marketplace");
-    private static final String CAT_PREFIX = CelestialShopPlugin.color("&8") ;
+    private static final String CAT_PREFIX = CelestialShopPlugin.color("&8");
     private static final String SPAWNER_CONFIRM_TITLE = CelestialShopPlugin.color("&8Spawner Purchase");
 
     private static final int PAGE_SIZE = 45;
@@ -393,9 +393,10 @@ public class MarketplaceMenu implements Listener {
                 default -> null;
             };
             if (cat != null) {
-                ShopCatalog.playOpenTung(player);
+                ShopCatalog.playPageTurn(player); // Katak sound on category click
                 openCategory(player, cat, 0);
             } else if (slot == 31) {
+                ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             }
             return;
@@ -410,6 +411,7 @@ public class MarketplaceMenu implements Listener {
                 ShopCatalog.playPageTurn(player);
                 openSpawners(player);
             } else if (slot == 40) {
+                ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             } else if (slot == 22) {
                 if (plugin.getCatalog().getStock(item.material()) <= 0) {
@@ -425,7 +427,7 @@ public class MarketplaceMenu implements Listener {
                 plugin.getEconomy().withdrawPlayer(player, item.buyPrice());
                 plugin.getCatalog().consumeStock(item.material());
                 giveItems(player, item.material(), 1);
-                ShopCatalog.playOpenTung(player);
+                ShopCatalog.playOpenTung(player); // Tung sound on buy
                 player.sendMessage(CelestialShopPlugin.color("&aPurchased &f" + item.displayName() + " &afor &e$" + formatMoney(item.buyPrice())));
                 openSpawners(player);
             }
@@ -436,17 +438,18 @@ public class MarketplaceMenu implements Listener {
             e.setCancelled(true);
             int slot = e.getRawSlot();
             if (slot == 4) {
-                ShopCatalog.playOpenTung(player);
+                ShopCatalog.playPageTurn(player);
                 openSpawners(player);
             } else if (slot == 45) {
                 ShopCatalog.playPageTurn(player);
                 open(player);
             } else if (slot == 49) {
+                ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             } else if (slot < 45 && clicked.getType().name().endsWith("_SPAWN_EGG")) {
                 for (ShopItem s : plugin.getCatalog().getItems(Category.SPAWNERS)) {
                     if (s.material() == clicked.getType()) {
-                        ShopCatalog.playOpenTung(player);
+                        ShopCatalog.playPageTurn(player); // Katak sound on item click
                         openSpawnerConfirm(player, s);
                         return;
                     }
@@ -461,24 +464,25 @@ public class MarketplaceMenu implements Listener {
             int slot = e.getRawSlot();
             int page = openPage.getOrDefault(player.getUniqueId(), 0);
             if (slot == 45) {
-                ShopCatalog.playPageTurn(player);
+                ShopCatalog.playPageTurn(player); // Katak sound on Back/Previous
                 if (page > 0) openCategory(player, cat, page - 1);
                 else open(player);
             } else if (slot == 49) {
+                ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             } else if (slot == 50 && clicked.getType() == Material.ARROW) {
-                ShopCatalog.playPageTurn(player);
+                ShopCatalog.playPageTurn(player); // Katak sound on Next
                 openCategory(player, cat, page + 1);
             } else if (slot == 53) {
                 int next = (sortMode.getOrDefault(player.getUniqueId(), 0) + 1) % 3;
                 sortMode.put(player.getUniqueId(), next);
-                ShopCatalog.playOpenTung(player);
+                ShopCatalog.playPageTurn(player); // Katak sound on Sort
                 openCategory(player, cat, 0);
             } else if (slot < 45) {
                 List<ShopItem> list = getSortedItems(player, cat);
                 int idx = page * PAGE_SIZE + slot;
                 if (idx < list.size()) {
-                    ShopCatalog.playOpenTung(player);
+                    ShopCatalog.playPageTurn(player); // Katak sound on opening trade
                     openTrade(player, list.get(idx));
                 }
             }
@@ -490,7 +494,7 @@ public class MarketplaceMenu implements Listener {
             e.setCancelled(true);
             int slot = e.getRawSlot();
             if (slot == 40) {
-                ShopCatalog.playPageTurn(player);
+                ShopCatalog.playPageTurn(player); // Katak sound on Back
                 openCategory(player, openCategory.getOrDefault(player.getUniqueId(), Category.WOOD), openPage.getOrDefault(player.getUniqueId(), 0));
                 return;
             }
@@ -517,7 +521,7 @@ public class MarketplaceMenu implements Listener {
                 }
                 plugin.getEconomy().withdrawPlayer(player, total);
                 giveItems(player, sel.material(), qty);
-                ShopCatalog.playOpenTung(player);
+                ShopCatalog.playOpenTung(player); // Tung sound on buy
                 player.sendMessage(CelestialShopPlugin.color("&aBought &f" + qty + "x " + sel.displayName() + " &afor &e$" + formatMoney(total)));
                 openTrade(player, sel);
                 return;
@@ -545,7 +549,7 @@ public class MarketplaceMenu implements Listener {
                 removeMaterial(player, sel.material(), want);
                 double earned = want * sel.sellPrice();
                 plugin.getEconomy().depositPlayer(player, earned);
-                ShopCatalog.playOpenTung(player);
+                ShopCatalog.playOpenTung(player); // Tung sound on sell
                 player.sendMessage(CelestialShopPlugin.color("&aSold &f" + want + "x " + sel.displayName() + " &afor &e$" + formatMoney(earned)));
                 openTrade(player, sel);
             }
