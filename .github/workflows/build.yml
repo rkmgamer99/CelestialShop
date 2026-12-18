@@ -14,8 +14,8 @@ jobs:
           - name: paper-26x-java25
             java-version: '25'
             java-dist: 'temurin'
-            paper-version: '26.3-R0.1-SNAPSHOT'
-            api-version: '26.3'
+            paper-version: '1.21.11-R0.1-SNAPSHOT'
+            api-version: '1.21'
           - name: paper-1-21x-java21
             java-version: '21'
             java-dist: 'temurin'
