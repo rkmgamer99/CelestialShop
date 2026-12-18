@@ -143,14 +143,18 @@ public class MarketplaceMenu implements Listener {
         ItemStack border = makeItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
         for (int i = 45; i < 54; i++) inv.setItem(i, border);
 
+        // Slot 45: Hamesha Back button
+        inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of(CelestialShopPlugin.color("&7Back to Marketplace"))));
+
+        // Slot 48: Close ke left side mein Previous Page (sirf page 2+ par dikhega)
         if (safePage > 0) {
-            inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&ePrevious Page"), List.of(CelestialShopPlugin.color("&7Page " + safePage + "/" + (maxPage + 1)))));
-        } else {
-            inv.setItem(45, makeItem(Material.ARROW, CelestialShopPlugin.color("&eBack"), List.of()));
+            inv.setItem(48, makeItem(Material.ARROW, CelestialShopPlugin.color("&ePrevious Page"), List.of(CelestialShopPlugin.color("&7Page " + safePage + "/" + (maxPage + 1)))));
         }
 
+        // Slot 49: Close (Barrier)
         inv.setItem(49, makeItem(Material.BARRIER, CelestialShopPlugin.color("&cClose"), List.of()));
 
+        // Slot 50: Close ke right side mein Next Page
         if (safePage < maxPage) {
             inv.setItem(50, makeItem(Material.ARROW, CelestialShopPlugin.color("&eNext Page"), List.of(CelestialShopPlugin.color("&7Page " + (safePage + 2) + "/" + (maxPage + 1)))));
         }
@@ -464,14 +468,16 @@ public class MarketplaceMenu implements Listener {
             int slot = e.getRawSlot();
             int page = openPage.getOrDefault(player.getUniqueId(), 0);
             if (slot == 45) {
-                ShopCatalog.playPageTurn(player); // Katak sound on Back/Previous
-                if (page > 0) openCategory(player, cat, page - 1);
-                else open(player);
+                ShopCatalog.playPageTurn(player); // Katak sound on Back
+                open(player);
+            } else if (slot == 48 && clicked.getType() == Material.ARROW && page > 0) {
+                ShopCatalog.playPageTurn(player); // Katak sound on Previous Page
+                openCategory(player, cat, page - 1);
             } else if (slot == 49) {
                 ShopCatalog.playPageTurn(player);
                 player.closeInventory();
             } else if (slot == 50 && clicked.getType() == Material.ARROW) {
-                ShopCatalog.playPageTurn(player); // Katak sound on Next
+                ShopCatalog.playPageTurn(player); // Katak sound on Next Page
                 openCategory(player, cat, page + 1);
             } else if (slot == 53) {
                 int next = (sortMode.getOrDefault(player.getUniqueId(), 0) + 1) % 3;
