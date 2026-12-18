@@ -11,12 +11,12 @@ public class ShopCatalog {
     public enum Category {
         WHATS_NEW("What's New", Material.NETHER_STAR, 331, 0, 0),
         WOOD("Wood", Material.OAK_LOG, 186, 8, 1),
-        FARM_AND_FOOD("Farm & Food", Material.WHEAT, 142, 6, 9),
+        FARM_AND_FOOD("Farm & Food", Material.WHEAT, 180, 6, 9),
         MOB_DROPS("Mob Drops", Material.ROTTEN_FLESH, 31, 8, 4),
         DECORATION("Decoration", Material.FLOWER_POT, 248, 1, 0),
         BUILDING_BLOCKS("Building Blocks", Material.BRICKS, 352, 13, 5),
         ORES("Ores", Material.DIAMOND, 30, 1, 5),
-        MISCELLANEOUS("Miscellaneous", Material.CHEST, 72, 6, 0),
+        MISCELLANEOUS("Miscellaneous", Material.CHEST, 90, 6, 0),
         SPAWNERS("Spawners", Material.SPAWNER, 28, 0, 0);
 
         public final String title;
@@ -109,6 +109,36 @@ public class ShopCatalog {
         // Exact Birch Log price seen in screenshots: $8.63
         add(Category.WOOD, Material.BIRCH_LOG, 8.63, 2.15, false, 0);
 
+        // === Farm & Food Exact Core & Requested Rates ===
+        add(Category.FARM_AND_FOOD, Material.CACTUS, 100, 80, false, 0);
+        add(Category.FARM_AND_FOOD, Material.SUGAR_CANE, 80, 60, false, 0);
+        add(Category.FARM_AND_FOOD, Material.BAMBOO, 80, 70, false, 0);
+        add(Category.FARM_AND_FOOD, Material.CARROT, 10, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.POTATO, 10, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.POISONOUS_POTATO, 6, 1.5, false, 0);
+        add(Category.FARM_AND_FOOD, Material.WHEAT, 12, 5, false, 0);
+        add(Category.FARM_AND_FOOD, Material.WHEAT_SEEDS, 4, 1, false, 0);
+        add(Category.FARM_AND_FOOD, Material.BEETROOT, 10, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.BEETROOT_SEEDS, 4, 1, false, 0);
+        add(Category.FARM_AND_FOOD, Material.MELON_SLICE, 8, 3, false, 0);
+        add(Category.FARM_AND_FOOD, Material.MELON, 24, 10, false, 0);
+        add(Category.FARM_AND_FOOD, Material.MELON_SEEDS, 6, 1.5, false, 0);
+        add(Category.FARM_AND_FOOD, Material.PUMPKIN, 20, 8, false, 0);
+        add(Category.FARM_AND_FOOD, Material.PUMPKIN_SEEDS, 6, 1.5, false, 0);
+        add(Category.FARM_AND_FOOD, Material.COCOA_BEANS, 12, 5, false, 0);
+        add(Category.FARM_AND_FOOD, Material.NETHER_WART, 16, 7, false, 0);
+        add(Category.FARM_AND_FOOD, Material.SWEET_BERRIES, 8, 3, false, 0);
+        add(Category.FARM_AND_FOOD, Material.GLOW_BERRIES, 12, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.KELP, 8, 3, false, 0);
+        add(Category.FARM_AND_FOOD, Material.DRIED_KELP, 10, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.BROWN_MUSHROOM, 10, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.RED_MUSHROOM, 10, 4, false, 0);
+        add(Category.FARM_AND_FOOD, Material.CHORUS_FRUIT, 20, 8, false, 0);
+        add(Category.FARM_AND_FOOD, Material.TORCHFLOWER_SEEDS, 30, 10, false, 0);
+        add(Category.FARM_AND_FOOD, Material.PITCHER_POD, 30, 10, false, 0);
+        add(Category.FARM_AND_FOOD, Material.HAY_BLOCK, 90, 35, false, 0);
+        add(Category.FARM_AND_FOOD, Material.BONE_MEAL, 8, 2.5, false, 0);
+
         // Ores exact core set (30 items)
         add(Category.ORES, Material.COAL, 10, 2.5, false, 0);
         add(Category.ORES, Material.COAL_BLOCK, 90, 22.5, false, 0);
@@ -141,6 +171,44 @@ public class ShopCatalog {
         add(Category.ORES, Material.GLOWSTONE_DUST, 14, 3.5, false, 0);
         add(Category.ORES, Material.IRON_NUGGET, 3, 0.75, false, 0);
 
+        // === Miscellaneous Essential & Special Blocks (No Armor!) ===
+        add(Category.MISCELLANEOUS, Material.SPONGE, 250, 62.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.WET_SPONGE, 250, 62.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.ENDER_CHEST, 500, 125, false, 0);
+        add(Category.MISCELLANEOUS, Material.SHULKER_BOX, 1200, 300, false, 0);
+        add(Category.MISCELLANEOUS, Material.CHEST, 20, 5, false, 0);
+        add(Category.MISCELLANEOUS, Material.BARREL, 20, 5, false, 0);
+        add(Category.MISCELLANEOUS, Material.CRAFTING_TABLE, 15, 3.75, false, 0);
+        add(Category.MISCELLANEOUS, Material.FURNACE, 20, 5, false, 0);
+        add(Category.MISCELLANEOUS, Material.BLAST_FURNACE, 50, 12.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.SMOKER, 35, 8.75, false, 0);
+        add(Category.MISCELLANEOUS, Material.ANVIL, 200, 50, false, 0);
+        add(Category.MISCELLANEOUS, Material.ENCHANTING_TABLE, 450, 112.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.GRINDSTONE, 30, 7.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.SMITHING_TABLE, 40, 10, false, 0);
+        add(Category.MISCELLANEOUS, Material.COMPOSTER, 20, 5, false, 0);
+        add(Category.MISCELLANEOUS, Material.LOOM, 20, 5, false, 0);
+        add(Category.MISCELLANEOUS, Material.HOPPER, 85, 21.25, false, 0);
+        add(Category.MISCELLANEOUS, Material.LODESTONE, 400, 100, false, 0);
+        add(Category.MISCELLANEOUS, Material.LADDER, 10, 2.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.SCAFFOLDING, 12, 3, false, 0);
+        add(Category.MISCELLANEOUS, Material.BUCKET, 40, 10, false, 0);
+        add(Category.MISCELLANEOUS, Material.WATER_BUCKET, 45, 11.25, false, 0);
+        add(Category.MISCELLANEOUS, Material.LAVA_BUCKET, 60, 15, false, 0);
+        add(Category.MISCELLANEOUS, Material.COMPASS, 35, 8.75, false, 0);
+        add(Category.MISCELLANEOUS, Material.CLOCK, 45, 11.25, false, 0);
+        add(Category.MISCELLANEOUS, Material.SPYGLASS, 55, 13.75, false, 0);
+        add(Category.MISCELLANEOUS, Material.NAME_TAG, 150, 37.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.LEAD, 40, 10, false, 0);
+        add(Category.MISCELLANEOUS, Material.SHEARS, 35, 8.75, false, 0);
+        add(Category.MISCELLANEOUS, Material.FLINT_AND_STEEL, 30, 7.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.GLASS_BOTTLE, 8, 2, false, 0);
+        add(Category.MISCELLANEOUS, Material.FIREWORK_ROCKET, 25, 6.25, false, 0);
+        add(Category.MISCELLANEOUS, Material.BOOK, 20, 5, false, 0);
+        add(Category.MISCELLANEOUS, Material.STICK, 4, 1, false, 0);
+        add(Category.MISCELLANEOUS, Material.BOWL, 6, 1.5, false, 0);
+        add(Category.MISCELLANEOUS, Material.BRICK, 10, 2.5, false, 0);
+
         // Unsellable showcase items (triggers ENTITY_VILLAGER_NO "Umm" sound)
         add(Category.DECORATION, Material.BEACON, 5000, 0, false, 0);
         add(Category.MISCELLANEOUS, Material.ELYTRA, 15000, 0, false, 0);
@@ -159,6 +227,11 @@ public class ShopCatalog {
                     || n.contains("PLAYER_HEAD") || n.contains("FROGSPAWN") || n.contains("PETRIFIED_")
                     || n.startsWith("INFESTED_") || n.equals("BUDDING_AMETHYST")
                     || n.equals("REINFORCED_DEEPSLATE") || n.equals("END_PORTAL_FRAME")) {
+                continue;
+            }
+
+            // Skip all armor pieces so they don't appear in Miscellaneous
+            if (isArmor(n)) {
                 continue;
             }
 
@@ -181,6 +254,12 @@ public class ShopCatalog {
                 add(Category.MISCELLANEOUS, mat, 20, 5, false, 0);
             }
         }
+    }
+
+    private boolean isArmor(String n) {
+        return n.endsWith("_HELMET") || n.endsWith("_CHESTPLATE")
+                || n.endsWith("_LEGGINGS") || n.endsWith("_BOOTS")
+                || n.endsWith("_HORSE_ARMOR") || n.equals("TURTLE_HELMET");
     }
 
     private void trimAndBalanceCategories() {
@@ -231,7 +310,7 @@ public class ShopCatalog {
     private boolean isWood(String n) {
         return n.contains("OAK_") || n.contains("SPRUCE_") || n.contains("BIRCH_")
                 || n.contains("JUNGLE_") || n.contains("ACACIA_") || n.contains("MANGROVE_")
-                || n.contains("CHERRY_") || n.contains("BAMBOO") || n.contains("CRIMSON_")
+                || n.contains("CHERRY_") || n.contains("CRIMSON_")
                 || n.contains("WARPED_") || n.contains("PALE_OAK") || n.endsWith("_LOG")
                 || n.endsWith("_WOOD") || n.endsWith("_STEM") || n.endsWith("_HYPHAE")
                 || n.endsWith("_PLANKS") || n.endsWith("_SAPLING") || n.endsWith("_SHELF");
@@ -239,8 +318,8 @@ public class ShopCatalog {
 
     private boolean isFarmOrFood(Material mat, String n) {
         return mat.isEdible() || n.endsWith("_SEEDS") || n.equals("WHEAT") || n.equals("SUGAR_CANE")
-                || n.equals("CACTUS") || n.equals("PUMPKIN") || n.equals("MELON") || n.equals("HAY_BLOCK")
-                || n.equals("HONEYCOMB") || n.equals("EGG") || n.equals("COCOA_BEANS")
+                || n.equals("BAMBOO") || n.equals("CACTUS") || n.equals("PUMPKIN") || n.equals("MELON")
+                || n.equals("HAY_BLOCK") || n.equals("HONEYCOMB") || n.equals("EGG") || n.equals("COCOA_BEANS")
                 || n.equals("NETHER_WART") || n.equals("KELP") || n.equals("BONE_MEAL")
                 || n.contains("MOSS") || n.contains("LEAF_LITTER") || n.contains("DRY_GRASS");
     }
@@ -326,12 +405,14 @@ public class ShopCatalog {
         return Optional.ofNullable(lookup.get(mat));
     }
 
+    // Buy / Sell confirm par "tung" sound
     public static void playOpenTung(Player player) {
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1.0f, 1.4f);
     }
 
+    // Category click, Back, Previous/Next page par "katak" sound
     public static void playPageTurn(Player player) {
-        player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 1.0f);
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.8f, 1.2f);
     }
 
     public static void playNotSellableUmm(Player player) {
