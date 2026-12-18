@@ -1,0 +1,18 @@
+name: CelestialShop
+version: 1.0.0
+main: org.celestialpixel.shop.CelestialShopPlugin
+api-version: "1.21"
+softdepend: [Vault]
+commands:
+  shop:
+    description: Open CELESTIAL Marketplace
+    usage: /shop
+    aliases: [marketplace, market]
+  sell:
+    description: Open CELESTIAL Quick Sell GUI
+    usage: /sell
+    aliases: [sellall, qs]
+permissions:
+  celestialshop.use:
+    description: Use /shop and /sell
+    default: true
