@@ -258,7 +258,7 @@ public class ShopCatalog {
         add(Category.MOB_DROPS, Material.BLAZE_ROD, 40, 10, false, null);
         add(Category.MOB_DROPS, Material.BONE, 8, 2, false, null);
         add(Category.MOB_DROPS, Material.BREEZE_ROD, 45, 11.25, false, null);
-        add(Category.MOB_DROPS, Material.DRAGONS_BREATH, 120, 30, false, null);
+        add(Category.MOB_DROPS, Material.DRAGON_BREATH, 120, 30, false, null);
         add(Category.MOB_DROPS, Material.ENDER_PEARL, 35, 8.75, false, null);
         add(Category.MOB_DROPS, Material.FEATHER, 6, 1.5, false, null);
         add(Category.MOB_DROPS, Material.GHAST_TEAR, 80, 20, false, null);
