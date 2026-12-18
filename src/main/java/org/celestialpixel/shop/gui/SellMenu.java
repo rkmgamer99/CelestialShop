@@ -7,6 +7,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -20,7 +21,7 @@ import java.util.Optional;
 
 public class SellMenu implements Listener {
 
-    private static final String SELL_TITLE = CelestialShopPlugin.color("&8CELESTIAL &7| &6Quick Sell");
+    private static final String SELL_TITLE = CelestialShopPlugin.color("            &6&lCelestial Sell");
 
     private final CelestialShopPlugin plugin;
 
@@ -51,10 +52,12 @@ public class SellMenu implements Listener {
         Inventory top = e.getView().getTopInventory();
         int rawSlot = e.getRawSlot();
 
-        if (rawSlot < 45) {
-            return; // Allow placing items into the 45 sell slots
+        // 0-44 (sell slots) AUR 54+ (player inventory) -> allow moving items freely!
+        if (rawSlot < 45 || rawSlot >= top.getSize()) {
+            return;
         }
 
+        // Sirf bottom button row (45-53) ko cancel karein
         e.setCancelled(true);
 
         if (rawSlot == 45) {
@@ -107,6 +110,19 @@ public class SellMenu implements Listener {
             }
 
             player.closeInventory();
+        }
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) {
+        if (!(e.getWhoClicked() instanceof Player)) return;
+        if (!e.getView().getTitle().equals(SELL_TITLE)) return;
+
+        for (int slot : e.getRawSlots()) {
+            if (slot >= 45 && slot < 54) {
+                e.setCancelled(true);
+                return;
+            }
         }
     }
 
